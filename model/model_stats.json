@@ -2,18 +2,18 @@
     "comparison": [
         {
             "model": "Random Forest (Proposed)",
-            "accuracy": 100.0,
-            "f1_score": 100.0
+            "accuracy": 95.5,
+            "f1_score": 95.66
         },
         {
             "model": "Decision Tree",
-            "accuracy": 100.0,
-            "f1_score": 100.0
+            "accuracy": 95.5,
+            "f1_score": 95.66
         },
         {
             "model": "Logistic Regression",
-            "accuracy": 91.0,
-            "f1_score": 92.32
+            "accuracy": 88.0,
+            "f1_score": 89.88
         }
     ],
     "features": [
@@ -23,9 +23,9 @@
         "Reactive Power"
     ],
     "importances": [
-        25.95,
-        71.83,
-        1.31,
-        0.91
+        32.52,
+        57.98,
+        5.76,
+        3.74
     ]
 }
