@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Power Quality Control & Analytics Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        .navbar {
+            background-color: #0f172a !important;
+            padding: 16px 36px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        }
+
+        .navbar-brand {
+            font-size: 1.45rem;
+            font-weight: 700;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+            border-left: 6px solid #0f172a;
+        }
+
+        .kpi-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+
+        .kpi-value {
+            font-size: 1.95rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 4px;
+        }
+
+        .panel-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 30px 34px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+            border-top: 5px solid #0f172a;
+        }
+
+        .section-heading {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .form-label {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .form-control {
+            font-size: 1.05rem;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #94a3b8;
+        }
+
+        .btn-predict {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 1.15rem;
+            font-weight: 600;
+            padding: 13px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        .btn-predict:hover {
+            background-color: #1e3a8a;
+            color: #ffffff;
+        }
+
+        .result-box {
+            margin-top: 24px;
+            padding: 20px 24px;
+            border-radius: 10px;
+            font-size: 1.08rem;
+            border-left: 8px solid;
+        }
+
+        .result-normal {
+            background-color: #ecfdf5;
+            border-color: #059669;
+            color: #064e3b;
+        }
+
+        .result-issue {
+            background-color: #fef2f2;
+            border-color: #dc2626;
+            color: #7f1d1d;
+        }
+
+        .result-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark d-flex justify-content-between align-items-center">
+        <span class="navbar-brand">Transmission Line Power Quality Control Center</span>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-light fs-5">Operator: <strong>{{ user }}</strong></span>
+            <a href="/logout" class="btn btn-outline-light px-3">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container mt-4" style="max-width: 1180px;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category }} fs-6 fw-semibold">{{ msg }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <!-- Top KPI Summary Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="kpi-card" style="border-color: #1d4ed8;">
+                    <div class="kpi-title">Total Line Scans</div>
+                    <div class="kpi-value">{{ total_scans }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card" style="border-color: #059669;">
+                    <div class="kpi-title">Normal Operations</div>
+                    <div class="kpi-value text-success">{{ normal_count }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card" style="border-color: #dc2626;">
+                    <div class="kpi-title">PQ Issues Detected</div>
+                    <div class="kpi-value text-danger">{{ fault_count }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card" style="border-color: #0f172a;">
+                    <div class="kpi-title">RF Model Accuracy</div>
+                    <div class="kpi-value text-primary">{{ model_stats.comparison[0].accuracy }}%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="row g-4">
+            <!-- Left Column: Input Form with Interactive Sliders -->
+            <div class="col-lg-7">
+                <div class="panel-card h-100">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <h3 class="section-heading mb-0">Real-Time Line Parameter Simulation</h3>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-success fw-semibold"
+                                onclick="fillSample(-0.16, 0.25, 0.10, -0.35)">Normal Preset</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger fw-semibold"
+                                onclick="fillSample(0.49, 1.40, 0.65, 1.20)">Fault Preset</button>
+                        </div>
+                    </div>
+
+                    <form method="POST">
+                        <input type="hidden" name="form_type" value="single">
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label class="form-label">Voltage Sag (Normalized)</label>
+                                <input type="number" step="any" id="voltage_sag" name="voltage_sag" class="form-control"
+                                    value="0.0" oninput="syncSlider('voltage_sag', 'v_slider')" required>
+                                <input type="range" class="form-range mt-1" id="v_slider" min="-3" max="3" step="0.05"
+                                    value="0" oninput="syncInput('v_slider', 'voltage_sag')">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Harmonics (Normalized)</label>
+                                <input type="number" step="any" id="harmonics" name="harmonics" class="form-control"
+                                    value="0.0" oninput="syncSlider('harmonics', 'h_slider')" required>
+                                <input type="range" class="form-range mt-1" id="h_slider" min="-3" max="3" step="0.05"
+                                    value="0" oninput="syncInput('h_slider', 'harmonics')">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Temperature (Normalized)</label>
+                                <input type="number" step="any" id="temperature" name="temperature" class="form-control"
+                                    value="0.0" oninput="syncSlider('temperature', 't_slider')" required>
+                                <input type="range" class="form-range mt-1" id="t_slider" min="-3" max="3" step="0.05"
+                                    value="0" oninput="syncInput('t_slider', 'temperature')">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Reactive Power Comp.</label>
+                                <input type="number" step="any" id="reactive_power" name="reactive_power"
+                                    class="form-control" value="0.0" oninput="syncSlider('reactive_power', 'q_slider')"
+                                    required>
+                                <input type="range" class="form-range mt-1" id="q_slider" min="-3" max="3" step="0.05"
+                                    value="0" oninput="syncInput('q_slider', 'reactive_power')">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-predict w-100 mt-4">Analyze & Predict Power
+                            Quality</button>
+                    </form>
+
+                    {% if status %}
+                    <div class="result-box {{ 'result-normal' if 'No Power' in status else 'result-issue' }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="result-title">{{ status }}</div>
+                            <span class="badge bg-dark fs-6 px-3 py-2">Confidence: {{ confidence }}%</span>
+                        </div>
+                        <hr>
+                        <p class="mb-2"><strong>Issue Classification:</strong> {{ issue_type }}</p>
+                        <p class="mb-0"><strong>Enhancement Action:</strong> {{ advice }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Visual Analytics & Batch Upload -->
+            <div class="col-lg-5 d-flex flex-column gap-4">
+                <div class="panel-card">
+                    <h4 class="section-heading fs-5 mb-3">Network Health Distribution</h4>
+                    <div style="max-height: 200px; display: flex; justify-content: center;">
+                        <canvas id="healthChart" data-normal="{{ normal_count }}"
+                            data-fault="{{ fault_count }}"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <h4 class="section-heading fs-5 mb-3">Random Forest Feature Importance (%)</h4>
+                    <canvas id="importanceChart" height="150" data-labels="{{ model_stats.features | join(',') }}"
+                        data-values="{{ model_stats.importances | join(',') }}">
+                    </canvas>
+                </div>
+
+                <div class="panel-card">
+                    <h4 class="section-heading fs-5 mb-2">Batch CSV Substation Analysis</h4>
+                    <p class="text-muted small mb-2">Upload <code>pq_dataset.csv</code> to classify multiple line
+                        records at once.</p>
+                    <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="form_type" value="batch">
+                        <input type="file" name="csv_file" accept=".csv" class="form-control mb-2" required>
+                        <button type="submit" class="btn btn-outline-dark fw-semibold w-100">Run Batch CSV
+                            Prediction</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Classifier Benchmark Comparison Table (Viva Proof) -->
+        <div class="panel-card mt-4">
+            <h4 class="section-heading fs-5 mb-3">Machine Learning Algorithm Benchmark Comparison (Test Set Evaluation)
+            </h4>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Classifier Algorithm</th>
+                            <th>Test Accuracy (%)</th>
+                            <th>Weighted F1-Score (%)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in model_stats.comparison %}
+                        <tr class="{{ 'table-primary fw-bold' if 'Proposed' in m.model else '' }}">
+                            <td>{{ m.model }}</td>
+                            <td>{{ m.accuracy }}%</td>
+                            <td>{{ m.f1_score }}%</td>
+                            <td>{{ 'Selected Production Model' if 'Proposed' in m.model else 'Baseline Comparison' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Batch Results Table -->
+        {% if batch_results %}
+        <div class="panel-card mt-4">
+            <h4 class="section-heading fs-5 mb-3">Batch CSV Classification Results (First 15 Records)</h4>
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Row</th>
+                            <th>Voltage Sag</th>
+                            <th>Harmonics</th>
+                            <th>Temp</th>
+                            <th>Reactive Power</th>
+                            <th>Prediction</th>
+                            <th>Issue Type</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in batch_results %}
+                        <tr>
+                            <td>{{ item.row }}</td>
+                            <td>{{ item.v }}</td>
+                            <td>{{ item.h }}</td>
+                            <td>{{ item.t }}</td>
+                            <td>{{ item.q }}</td>
+                            <td class="fw-bold {{ 'text-success' if 'No Power' in item.status else 'text-danger' }}">{{
+                                item.status }}</td>
+                            <td>{{ item.issue_type }}</td>
+                            <td>{{ item.confidence }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Prediction History Table + Search + Export + Clear -->
+        {% if history %}
+        <div class="panel-card mt-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h4 class="section-heading fs-5 mb-0">Recent Operator Prediction Logs (SQLite)</h4>
+                <div class="d-flex gap-2">
+                    <input type="text" id="logSearch" class="form-control form-control-sm"
+                        placeholder="Filter by status or issue..." onkeyup="filterLogs()">
+                    <a href="/export_csv" class="btn btn-sm btn-success fw-semibold text-nowrap">Export CSV</a>
+                    <form method="POST" action="/clear_logs"
+                        onsubmit="return confirm('Clear all prediction history logs?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold text-nowrap">Clear
+                            Logs</button>
+                    </form>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle" id="logsTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Operator</th>
+                            <th>Voltage Sag</th>
+                            <th>Harmonics</th>
+                            <th>Temp</th>
+                            <th>Reactive Power</th>
+                            <th>Status</th>
+                            <th>Issue Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in history %}
+                        <tr>
+                            <td>{{ row['id'] }}</td>
+                            <td>{{ row['username'] }}</td>
+                            <td>{{ row['voltage_sag'] }}</td>
+                            <td>{{ row['harmonics'] }}</td>
+                            <td>{{ row['temperature'] }}</td>
+                            <td>{{ row['reactive_power'] }}</td>
+                            <td
+                                class="fw-semibold {{ 'text-success' if 'No Power' in row['predicted_status'] else 'text-danger' }}">
+                                {{ row['predicted_status'] }}
+                            </td>
+                            <td>{{ row['issue_type'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function syncInput(sliderId, inputId) {
+            document.getElementById(inputId).value = document.getElementById(sliderId).value;
+        }
+        function syncSlider(inputId, sliderId) {
+            document.getElementById(sliderId).value = document.getElementById(inputId).value;
+        }
+        function fillSample(v, h, t, q) {
+            document.getElementById('voltage_sag').value = v;
+            document.getElementById('v_slider').value = v;
+            document.getElementById('harmonics').value = h;
+            document.getElementById('h_slider').value = h;
+            document.getElementById('temperature').value = t;
+            document.getElementById('t_slider').value = t;
+            document.getElementById('reactive_power').value = q;
+            document.getElementById('q_slider').value = q;
+        }
+
+        function filterLogs() {
+            const filter = document.getElementById("logSearch").value.toLowerCase();
+            const rows = document.querySelectorAll("#logsTable tbody tr");
+            rows.forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
+            });
+        }
+
+        // 1. Doughnut Chart: Network Health Distribution
+        const healthCanvas = document.getElementById('healthChart');
+        if (healthCanvas) {
+            new Chart(healthCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Normal Operations', 'PQ Issues Detected'],
+                    datasets: [{
+                        data: [Number(healthCanvas.dataset.normal) || 0, Number(healthCanvas.dataset.fault) || 0],
+                        backgroundColor: ['#059669', '#dc2626'],
+                        borderWidth: 2
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        // 2. Bar Chart: Random Forest Feature Importance
+        const impCanvas = document.getElementById('importanceChart');
+        if (impCanvas) {
+            const labels = impCanvas.dataset.labels.split(',');
+            const values = impCanvas.dataset.values.split(',').map(Number);
+            new Chart(impCanvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Importance (%)',
+                        data: values,
+                        backgroundColor: ['#1d4ed8', '#0284c7', '#d97706', '#4f46e5'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, max: 50 } }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,31 @@
+{
+    "comparison": [
+        {
+            "model": "Random Forest (Proposed)",
+            "accuracy": 100.0,
+            "f1_score": 100.0
+        },
+        {
+            "model": "Decision Tree",
+            "accuracy": 100.0,
+            "f1_score": 100.0
+        },
+        {
+            "model": "Logistic Regression",
+            "accuracy": 91.0,
+            "f1_score": 92.32
+        }
+    ],
+    "features": [
+        "Voltage Sag",
+        "Harmonics",
+        "Temperature",
+        "Reactive Power"
+    ],
+    "importances": [
+        25.95,
+        71.83,
+        1.31,
+        0.91
+    ]
+}

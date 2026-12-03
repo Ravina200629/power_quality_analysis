@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Operator Authentication | PQ ML System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 490px;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+            border-top: 6px solid #1d4ed8;
+        }
+
+        .login-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .login-subtitle {
+            font-size: 1.05rem;
+            color: #475569;
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .form-control {
+            font-size: 1.1rem;
+            padding: 12px 14px;
+            border-radius: 8px;
+        }
+
+        .btn-lg-custom {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 12px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-card">
+        <div class="text-center">
+            <h2 class="login-title">Power Quality Control Portal</h2>
+            <p class="login-subtitle">Long Transmission Line ML Diagnostic System</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category }} fs-6 fw-semibold">{{ msg }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">Operator Username</label>
+                <input type="text" name="username" class="form-control" placeholder="e.g., admin" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="e.g., admin123" required>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" name="action" value="login" class="btn btn-primary btn-lg-custom">Sign In to
+                    Dashboard</button>
+                <button type="submit" name="action" value="register"
+                    class="btn btn-outline-secondary btn-lg-custom">Register New Operator</button>
+            </div>
+        </form>
+    </div>
+</body>
+
+</html>
